@@ -11,11 +11,18 @@ public class TestPlayerMovement : MonoBehaviour
     public float airControl = 0.6f;
     public Transform cameraTransform;
 
+    [Tooltip("OFF = A/D move left/right (strafe). ON = character turns toward the walking direction (old behaviour).")]
+    public bool rotateToMoveDirection = false;
+
     [Header("Jumping")]
     public float jumpSpeed = 6f;
     public float groundCheckDistance = 0.2f;
     public float coyoteTime = 0.12f;
     public float jumpBufferTime = 0.15f;
+
+    [Header("Crouch")]
+    [Range(0.3f, 1f)] public float crouchHeightMultiplier = 0.5f;
+    [Range(0.1f, 1f)] public float crouchSpeedMultiplier = 0.5f;
 
     [Header("Animation")]
     public Animator anim;
@@ -28,15 +35,38 @@ public class TestPlayerMovement : MonoBehaviour
     private float lastJumpPressedTime = -100f;
     private float jumpLockoutUntil = -100f;
 
+    // Crouch
+    private bool wantsCrouch;
+    private bool isCrouching;
+    private float standingHeight;
+    private Vector3 standingCenter;
+    private bool hasCrouchParam;
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
         capsule = GetComponent<CapsuleCollider>();
 
+        standingHeight = capsule.height;
+        standingCenter = capsule.center;
+
         // Automatically finds the Animator on TestPlayer or any child object inside it
         if (anim == null)
         {
             anim = GetComponentInChildren<Animator>();
+        }
+
+        // Only use the crouch animator bool if it exists
+        if (anim != null)
+        {
+            foreach (AnimatorControllerParameter p in anim.parameters)
+            {
+                if (p.name == "isCrouching" && p.type == AnimatorControllerParameterType.Bool)
+                {
+                    hasCrouchParam = true;
+                    break;
+                }
+            }
         }
 
         rb.useGravity = true;
@@ -57,6 +87,7 @@ public class TestPlayerMovement : MonoBehaviour
         if (keyboard == null)
         {
             moveInput = Vector2.zero;
+            wantsCrouch = false;
             return;
         }
 
@@ -70,6 +101,9 @@ public class TestPlayerMovement : MonoBehaviour
 
         moveInput = new Vector2(x, y).normalized;
 
+        // Hold C to crouch
+        wantsCrouch = keyboard.cKey.isPressed;
+
         // --- ANIMATION TRIGGERS ---
         if (anim != null)
         {
@@ -77,6 +111,11 @@ public class TestPlayerMovement : MonoBehaviour
 
             // 1. Trigger Walk / Stand
             anim.SetBool("isWalking", isMoving);
+
+            if (hasCrouchParam)
+            {
+                anim.SetBool("isCrouching", isCrouching);
+            }
 
             // 2. Press Z to toggle Sleep
             if (keyboard.zKey.wasPressedThisFrame)
@@ -101,6 +140,8 @@ public class TestPlayerMovement : MonoBehaviour
 
     private void FixedUpdate()
     {
+        HandleCrouch();
+
         bool grounded =
             Time.time >= jumpLockoutUntil && CheckGrounded();
 
@@ -134,10 +175,25 @@ public class TestPlayerMovement : MonoBehaviour
             moveDirection, 1f
         );
 
-        // Rotate the character to face the movement direction
-        if (moveDirection.sqrMagnitude > 0.01f)
+        // ROTATION
+        if (rotateToMoveDirection)
         {
-            Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
+            // Old behaviour: turn toward the walking direction
+            if (moveDirection.sqrMagnitude > 0.01f)
+            {
+                Quaternion targetRotation = Quaternion.LookRotation(moveDirection);
+                transform.rotation = Quaternion.Slerp(
+                    transform.rotation,
+                    targetRotation,
+                    turnSpeed * Time.fixedDeltaTime
+                );
+            }
+        }
+        else if (cameraTransform != null && forward.sqrMagnitude > 0.01f)
+        {
+            // Always face the camera's forward direction,
+            // so A/D move left/right instead of turning the character
+            Quaternion targetRotation = Quaternion.LookRotation(forward);
             transform.rotation = Quaternion.Slerp(
                 transform.rotation,
                 targetRotation,
@@ -148,6 +204,11 @@ public class TestPlayerMovement : MonoBehaviour
         float speed = grounded
             ? moveSpeed
             : moveSpeed * airControl;
+
+        if (isCrouching)
+        {
+            speed *= crouchSpeedMultiplier;
+        }
 
         Vector3 velocity = rb.linearVelocity;
 
@@ -172,6 +233,72 @@ public class TestPlayerMovement : MonoBehaviour
         rb.linearVelocity = velocity;
     }
 
+    // ---------------- CROUCH ----------------
+    private void HandleCrouch()
+    {
+        if (wantsCrouch && !isCrouching)
+        {
+            SetCrouch(true);
+        }
+        else if (!wantsCrouch && isCrouching && HasHeadroom())
+        {
+            SetCrouch(false);
+        }
+    }
+
+    private void SetCrouch(bool crouch)
+    {
+        isCrouching = crouch;
+
+        if (crouch)
+        {
+            float newHeight = standingHeight * crouchHeightMultiplier;
+            capsule.height = newHeight;
+            capsule.center = new Vector3(
+                standingCenter.x,
+                standingCenter.y - (standingHeight - newHeight) * 0.5f,
+                standingCenter.z
+            );
+        }
+        else
+        {
+            capsule.height = standingHeight;
+            capsule.center = standingCenter;
+        }
+    }
+
+    private bool HasHeadroom()
+    {
+        Bounds bounds = capsule.bounds;
+
+        float extraHeight =
+            (standingHeight - capsule.height) * transform.lossyScale.y;
+
+        float distance = bounds.extents.y + extraHeight;
+
+        RaycastHit[] hits = Physics.RaycastAll(
+            bounds.center,
+            Vector3.up,
+            distance,
+            ~0,
+            QueryTriggerInteraction.Ignore
+        );
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider.transform == transform ||
+                hit.collider.transform.IsChildOf(transform))
+            {
+                continue;
+            }
+
+            return false;
+        }
+
+        return true;
+    }
+
+    // ---------------- GROUND CHECK ----------------
     private bool CheckGrounded()
     {
         Bounds bounds = capsule.bounds;
@@ -204,3 +331,4 @@ public class TestPlayerMovement : MonoBehaviour
         return false;
     }
 }
+
