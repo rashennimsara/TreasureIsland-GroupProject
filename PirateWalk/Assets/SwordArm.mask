@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!319 &31900000
+AvatarMask:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: SwordArm
+  m_Mask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000u
+  m_Elements:
+  - m_Path: 
+    m_Weight: 0
+  - m_Path: Minifigure
+    m_Weight: 0
+  - m_Path: Rig
+    m_Weight: 0
+  - m_Path: Rig/Root
+    m_Weight: 0
+  - m_Path: Rig/Root/Hips
+    m_Weight: 0
+  - m_Path: Rig/Root/Hips/Leg.L
+    m_Weight: 0
+  - m_Path: Rig/Root/Hips/Leg.R
+    m_Weight: 0
+  - m_Path: Rig/Root/Hips/Torso
+    m_Weight: 0
+  - m_Path: Rig/Root/Hips/Torso/Arm.L
+    m_Weight: 0
+  - m_Path: Rig/Root/Hips/Torso/Arm.L/Hand.L
+    m_Weight: 0
+  - m_Path: Rig/Root/Hips/Torso/Arm.R
+    m_Weight: 1
+  - m_Path: Rig/Root/Hips/Torso/Arm.R/Hand.R
+    m_Weight: 1
+  - m_Path: Rig/Root/Hips/Torso/Head
+    m_Weight: 0
