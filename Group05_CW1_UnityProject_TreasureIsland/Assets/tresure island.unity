@@ -182151,6 +182151,18 @@ PrefabInstance:
       value: Player
       objectReference: {fileID: 0}
     - target: {fileID: 908219683946867406, guid: 6f9a2ba4502329c4e929cd7f4b30949c, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 2.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 908219683946867406, guid: 6f9a2ba4502329c4e929cd7f4b30949c, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 2.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 908219683946867406, guid: 6f9a2ba4502329c4e929cd7f4b30949c, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 2.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 908219683946867406, guid: 6f9a2ba4502329c4e929cd7f4b30949c, type: 3}
       propertyPath: m_LocalPosition.x
       value: 110
       objectReference: {fileID: 0}
